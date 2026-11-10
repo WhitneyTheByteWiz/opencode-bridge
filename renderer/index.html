@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'" />
+  <title>OpenCode Bridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- fonts load async (media="print") so a slow network never blocks first paint -->
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@100..800&display=swap"
+        rel="stylesheet" media="print" id="webfonts" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="dark" data-skin="spectral">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="assets/logo.jpg" alt="OpenCode Bridge logo" />
+      <div class="brand-text">
+        <div class="wordmark">OCB</div>
+        <div class="tagline">Sync your sessions to your mobile devices</div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="tabs" role="tablist" aria-label="Views">
+        <button class="tab" id="tabPair" role="tab" aria-selected="true" aria-controls="pairView">pair</button>
+        <button class="tab" id="tabLog" role="tab" aria-selected="false" aria-controls="logView">log</button>
+        <span class="tab-ink" id="tabInk" aria-hidden="true"></span>
+      </div>
+
+      <div class="appearance">
+        <button class="theme-toggle" id="appearanceBtn" title="Change appearance"
+                aria-label="Change appearance" aria-haspopup="menu" aria-expanded="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+        <div class="appearance-pop" id="appearancePop" role="menu" aria-label="Appearance" hidden>
+          <div class="pop-title">appearance</div>
+          <button class="look" data-look="graphite" role="menuitemradio" aria-checked="false">
+            <span class="look-swatch sw-graphite" aria-hidden="true"></span>
+            <span class="look-name">Graphite<em>dark · warm charcoal</em></span>
+            <span class="look-check" aria-hidden="true">✓</span>
+          </button>
+          <button class="look" data-look="paper" role="menuitemradio" aria-checked="false">
+            <span class="look-swatch sw-paper" aria-hidden="true"></span>
+            <span class="look-name">Paper<em>light · warm off-white</em></span>
+            <span class="look-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="svc" id="svcChip" role="status" aria-live="polite" hidden>
+        <span class="led" id="svcLed" aria-hidden="true"></span>
+        <span id="svcText">probing…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="view view-pair" id="pairView" role="tabpanel" aria-labelledby="tabPair">
+    <!-- LEFT: channel select + controls -->
+    <section class="panel channels">
+      <h2 class="panel-title">patch channel</h2>
+
+      <div class="modes" id="modes" role="radiogroup" aria-label="Connection channel">
+        <button class="mode" data-mode="tunnel" role="radio" aria-checked="true">
+          <span class="mode-tag">CF</span>
+          <span class="mode-body">
+            <span class="mode-name">Cloudflare tunnel</span>
+            <span class="mode-desc">works anywhere · needs cloudflared</span>
+          </span>
+          <span class="mode-dot"></span>
+        </button>
+        <button class="mode" data-mode="remote" role="radio" aria-checked="false">
+          <span class="mode-tag">OT</span>
+          <span class="mode-body">
+            <span class="mode-name">OpenTunnel remote</span>
+            <span class="mode-desc">built-in · no extra install</span>
+          </span>
+          <span class="mode-dot"></span>
+        </button>
+        <button class="mode" data-mode="lan" role="radio" aria-checked="false">
+          <span class="mode-tag">LN</span>
+          <span class="mode-body">
+            <span class="mode-name">Local network</span>
+            <span class="mode-desc">same Wi-Fi only · most private</span>
+          </span>
+          <span class="mode-dot"></span>
+        </button>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="genBtn">generate code</button>
+        <button class="btn ghost" id="stopBtn" disabled>stop</button>
+      </div>
+
+      <div class="notice" id="notice" role="alert" hidden>
+        <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7.5v5.5M12 16.2v.2" stroke-linecap="round" />
+        </svg>
+        <div class="notice-body">
+          <p id="noticeText"></p>
+          <div class="notice-actions">
+            <button class="btn tiny" id="noticeBtn" hidden></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: QR bay -->
+    <section class="panel bay">
+      <h2 class="panel-title">scan bay</h2>
+
+      <div class="qr-frame" id="qrFrame" data-state="idle">
+        <i class="bracket tl"></i><i class="bracket tr"></i>
+        <i class="bracket bl"></i><i class="bracket br"></i>
+        <div class="qr-slot">
+          <img class="qr-ghost" src="assets/logo.jpg" alt="" aria-hidden="true" />
+          <img id="qrImg" alt="Pairing QR code" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" hidden />
+          <div class="qr-empty" id="qrEmpty">
+            <p class="empty-title" id="emptyTitle">no signal on the wire</p>
+            <p class="dim" id="emptyHint">pick a channel, then hit <button class="linkbtn" id="hintGen" type="button">generate code</button></p>
+            <p class="dim" id="emptyErr" hidden></p>
+          </div>
+          <div class="qr-working" id="qrWorking" hidden>
+            <div class="spinner"></div>
+            <p id="workingText">minting…</p>
+          </div>
+          <div class="qr-paired" id="qrPaired" hidden>
+            <div class="paired-glyph">✓</div>
+            <p>line connected</p>
+            <p class="dim">scan again any time for a new session</p>
+          </div>
+          <div class="sweep" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="statusline" role="status" aria-live="polite">
+        <span class="signal" id="signal" data-state="probing" role="img"
+              aria-label="connecting to the OpenCode service">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span id="statusText">standby</span>
+      </div>
+
+      <div class="meter" id="meter" hidden>
+        <div class="meter-fill" id="meterFill"></div>
+        <span class="meter-label" id="meterLabel">5:00</span>
+      </div>
+
+      <div class="linkrow" id="linkRow" hidden>
+        <code id="linkText"></code>
+        <button class="btn tiny" id="copyBtn">copy</button>
+      </div>
+    </section>
+    </div>
+
+    <!-- LOG: the wire log gets its own view -->
+    <div class="view view-log" id="logView" role="tabpanel" aria-labelledby="tabLog" hidden>
+      <section class="panel logpanel">
+        <h2 class="panel-title">wire log</h2>
+        <div class="ticker-feed" id="ticker" role="log" aria-live="polite" tabindex="0"
+             aria-label="Bridge wire log output"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="appearance.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

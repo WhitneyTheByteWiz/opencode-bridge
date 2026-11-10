@@ -1,0 +1,43 @@
+{
+  "name": "opencode-bridge",
+  "version": "0.1.0",
+  "description": "Scan a QR code to connect the OpenCode mobile app to your desktop sessions",
+  "main": "main.js",
+  "author": "WhitneyTheByteWiz",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WhitneyTheByteWiz/opencode-bridge.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "dev.opencode.bridge",
+    "productName": "OpenCode Bridge",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "renderer/assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
