@@ -17,8 +17,15 @@ copying a token.
   - **OpenTunnel remote** — built in, no extra install.
   - **Local network** — same Wi-Fi only; the most private option.
 - **A live QR code** with a 5-minute refresh, so a code that expires never strands you.
-- **A wire log** in its own tab — every tunnel event, handshake and expiry, timestamped.
+- **A link that survives the desktop going quiet.** While a phone is paired, Bridge holds
+  the machine awake, pings the tunnel so it can't idle out, and re-links by itself if the
+  tunnel drops — sleep, a network change or a wake-up. The log says every step.
+- **A wire log** in its own tab, with a clear button.
 - **Two moods** — Graphite (dark) and Paper (light) — one system, different values.
+
+> The phone reaches *this* computer through the tunnel, so the computer has to be on.
+> Bridge makes it stay on and stay connected; a fully powered-off PC has no local
+> OpenCode service to talk to.
 
 ## Run it
 
