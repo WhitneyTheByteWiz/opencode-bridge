@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, powerSaveBlocker, powerMonitor } = require('electron');
 const { spawn, execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -15,6 +15,10 @@ let win = null;
 let tunnelProc = null;
 let refreshTimer = null;
 let watchTimer = null;
+let keepAliveTimer = null;
+let reconnectTimer = null;
+let sleepBlockerId = null;
+let tunnelFailures = 0;
 
 const state = {
   mode: 'tunnel', // tunnel | remote | lan
@@ -25,6 +29,7 @@ const state = {
   lan: { ip: '', reachable: false },
   link: { url: '', token: '', expiresAt: 0, used: false },
   qr: '',
+  keepAwake: false,
   events: [],
 };
 
@@ -151,7 +156,14 @@ function startTunnel(port) {
       if (!done) {
         done = true;
         reject(new Error('cloudflared exited (code ' + code + ')'));
+        return;
       }
+      // the tunnel died after it was up (sleep, network change, pc wake)
+      tunnelProc = null;
+      state.tunnel = { running: false, url: '' };
+      log('tunnel dropped · reconnecting');
+      emit();
+      scheduleReconnect('link lost — reopening the tunnel');
     });
     setTimeout(() => {
       if (!done) {
@@ -171,6 +183,65 @@ function stopTunnel() {
     tunnelProc = null;
   }
   state.tunnel = { running: false, url: '' };
+}
+
+/* ---------- keeping the link alive ----------
+   A phone can only reach this PC through the tunnel, so while a pairing is
+   live we hold the machine awake, ping the tunnel so it does not idle out,
+   and re-link by ourselves if the tunnel dies (sleep, network change, wake). */
+function setKeepAwake(on) {
+  const want = !!on;
+  if (want === state.keepAwake) return;
+  state.keepAwake = want;
+  if (want) {
+    if (sleepBlockerId === null) {
+      try {
+        sleepBlockerId = powerSaveBlocker.start('prevent-app-suspension');
+        log('sleep blocked · this PC stays awake while paired');
+      } catch (e) {
+        log('could not block sleep · ' + (e && e.message ? e.message : e));
+      }
+    }
+  } else if (sleepBlockerId !== null) {
+    powerSaveBlocker.stop(sleepBlockerId);
+    sleepBlockerId = null;
+  }
+  emit();
+}
+
+function startKeepAlive() {
+  stopKeepAlive();
+  keepAliveTimer = setInterval(async () => {
+    if (!state.tunnel.running || !state.tunnel.url) return;
+    const alive = await probe(state.tunnel.url, 6000);
+    tunnelFailures = alive ? 0 : tunnelFailures + 1;
+    if (tunnelFailures >= 2) {
+      tunnelFailures = 0;
+      log('tunnel unreachable · relinking');
+      try {
+        if (tunnelProc) tunnelProc.kill();
+      } catch {}
+      tunnelProc = null;
+      state.tunnel = { running: false, url: '' };
+      await generate();
+    }
+  }, 40000);
+}
+
+function stopKeepAlive() {
+  if (keepAliveTimer) clearInterval(keepAliveTimer);
+  keepAliveTimer = null;
+  tunnelFailures = 0;
+}
+
+function scheduleReconnect(reason) {
+  if (reconnectTimer) return;
+  if (state.status !== 'ready' && state.status !== 'paired') return;
+  reconnectTimer = setTimeout(async () => {
+    reconnectTimer = null;
+    log(reason);
+    await generate();
+  }, 2500);
 }
 
 async function enableLan() {
@@ -326,6 +397,8 @@ async function generate() {
     state.status = 'ready';
     state.message = 'scan with the OpenCode mobile app';
     log('QR ready · expires in 5:00');
+    setKeepAwake(true);
+    startKeepAlive();
     startWatch(token);
     armAutoRefresh();
     emit();
@@ -341,6 +414,8 @@ function stopAll() {
   if (refreshTimer) clearTimeout(refreshTimer);
   refreshTimer = null;
   stopWatch();
+  stopKeepAlive();
+  setKeepAwake(false);
   stopTunnel();
   state.link = { url: '', token: '', expiresAt: 0, used: false };
   state.qr = '';
@@ -357,6 +432,8 @@ function switchMode(mode) {
   if (refreshTimer) clearTimeout(refreshTimer);
   refreshTimer = null;
   stopWatch();
+  stopKeepAlive();
+  setKeepAwake(false);
   state.link = { url: '', token: '', expiresAt: 0, used: false };
   state.qr = '';
   state.status = 'idle';
@@ -411,8 +488,19 @@ ipcMain.handle('bridge:copyLink', () => {
   }
   return false;
 });
+ipcMain.handle('bridge:clearLogs', () => {
+  state.events = [];
+  emit();
+  return true;
+});
 
 /* ---------- lifecycle ---------- */
+powerMonitor.on('resume', () => {
+  if (state.status === 'ready' || state.status === 'paired') {
+    scheduleReconnect('pc woke — relinking');
+  }
+});
+
 app.whenReady().then(() => {
   createWindow();
   log('bridge online · watching port ' + DEFAULT_PORT);
@@ -443,5 +531,8 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   stopTunnel();
   stopWatch();
+  stopKeepAlive();
+  setKeepAwake(false);
+  if (reconnectTimer) clearTimeout(reconnectTimer);
   if (refreshTimer) clearTimeout(refreshTimer);
 });

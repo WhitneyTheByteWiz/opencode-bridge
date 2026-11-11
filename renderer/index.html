@@ -164,7 +164,13 @@
     <!-- LOG: the wire log gets its own view -->
     <div class="view view-log" id="logView" role="tabpanel" aria-labelledby="tabLog" hidden>
       <section class="panel logpanel">
-        <h2 class="panel-title">wire log</h2>
+        <div class="loghead">
+          <h2 class="panel-title">wire log</h2>
+          <div class="loghead-actions">
+            <span class="chip" id="keepAwake" hidden>pc kept awake</span>
+            <button class="btn tiny" id="clearLogs">clear</button>
+          </div>
+        </div>
         <div class="ticker-feed" id="ticker" role="log" aria-live="polite" tabindex="0"
              aria-label="Bridge wire log output"></div>
       </section>

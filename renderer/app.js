@@ -89,6 +89,23 @@ lookButtons.forEach((b) => {
 syncLooks(restore().id);
 onChange((look) => syncLooks(look.id));
 
+/* ---------- motion: pointer feedback ---------- */
+function attachRipple(el) {
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const rect = el.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const r = document.createElement('span');
+    r.className = 'ripple';
+    r.style.width = size + 'px';
+    r.style.height = size + 'px';
+    r.style.left = e.clientX - rect.left - size / 2 + 'px';
+    r.style.top = e.clientY - rect.top - size / 2 + 'px';
+    el.appendChild(r);
+    setTimeout(() => r.remove(), 560);
+  });
+}
+
 /* ---------- views (pair / log) ---------- */
 const tabs = Array.from(document.querySelectorAll('.tab'));
 const views = { pair: $('pairView'), log: $('logView') };
@@ -125,9 +142,16 @@ function selectTab(tab, animate) {
   views.pair.hidden = tab.id !== 'tabPair';
   views.log.hidden = tab.id !== 'tabLog';
   moveInk(tab, animate);
+
+  // the arriving view moves in
+  const arriving = tab.id === 'tabPair' ? views.pair : views.log;
+  arriving.classList.remove('view-enter');
+  void arriving.offsetWidth;
+  arriving.classList.add('view-enter');
+
   if (tab.id === 'tabLog') {
     const feed = $('ticker');
-    feed.scrollTop = 0;
+    feed.scrollTop = feed.scrollHeight;
   }
 }
 
@@ -141,7 +165,10 @@ tabs.forEach((tab, i) => {
     next.focus();
     selectTab(next, true);
   });
+  attachRipple(tab);
 });
+
+for (const el of document.querySelectorAll('.btn, .mode, .look')) attachRipple(el);
 
 selectTab($('tabPair'), false);
 
@@ -239,6 +266,9 @@ function render(s) {
   $('statusText').textContent =
     sigState === 'offline' ? 'service offline' : sigState === 'probing' ? 'connecting…' : s.message || s.status;
 
+  // the sleep blocker, when a pairing is live
+  $('keepAwake').hidden = !s.keepAwake;
+
   // meter + link row
   const active = (s.status === 'ready' || s.status === 'paired') && s.link.expiresAt;
   $('meter').hidden = !active;
@@ -308,10 +338,15 @@ function tick() {
 $('genBtn').addEventListener('click', () => window.bridge.generate());
 $('stopBtn').addEventListener('click', () => window.bridge.stop());
 $('hintGen').addEventListener('click', () => window.bridge.generate());
+$('clearLogs').addEventListener('click', () => window.bridge.clearLogs());
 $('copyBtn').addEventListener('click', async () => {
   if (await window.bridge.copyLink()) {
     $('copyBtn').textContent = 'copied ✓';
-    setTimeout(() => ($('copyBtn').textContent = 'copy'), 1400);
+    $('copyBtn').classList.add('pulse');
+    setTimeout(() => {
+      $('copyBtn').textContent = 'copy';
+      $('copyBtn').classList.remove('pulse');
+    }, 1400);
   }
 });
 $('ticker').addEventListener('scroll', (e) => {

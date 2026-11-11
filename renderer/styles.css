@@ -38,6 +38,8 @@
   color-scheme: dark;
 
   --bg: #17150f;
+  --bg-hi: #1d1a13;
+  --bg-lo: #100e09;
   --surface: #1d1a14;
   --surface-hi: #232019;
   --line: #2e2a21;
@@ -73,6 +75,8 @@
   color-scheme: light;
 
   --bg: #f2eee3;
+  --bg-hi: #f8f4ea;
+  --bg-lo: #e7e0ce;
   --surface: #f8f5ec;
   --surface-hi: #fdfbf5;
   --line: #e0dacb;
@@ -136,15 +140,15 @@ body {
   transition: background 0.3s var(--ease), color 0.3s var(--ease);
 }
 
-/* ---------- backdrop: flat warm ground, one light from above ---------- */
+/* ---------- backdrop: lit from above, never a flat wash ---------- */
 .backdrop {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(ellipse 80% 55% at 50% -20%, var(--land), transparent 65%),
-    var(--bg);
+    radial-gradient(ellipse 75% 50% at 50% -12%, var(--land), transparent 62%),
+    linear-gradient(180deg, var(--bg-hi) 0%, var(--bg) 46%, var(--bg-lo) 100%);
 }
 
 /* ---------- top bar ---------- */
@@ -358,6 +362,7 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   box-shadow: var(--shadow), var(--edge);
   transition: background 0.3s var(--ease), border-color 0.3s var(--ease);
 }
@@ -778,9 +783,11 @@ body {
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   padding: 9px 11px;
+  min-width: 0;
 }
 .linkrow code {
   flex: 1;
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--accent);
@@ -836,6 +843,79 @@ body {
   .btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); transition-duration: var(--m-press); }
   .theme-toggle:hover { transform: translateY(-1px); }
   .linkbtn:hover { text-decoration-color: currentColor; }
+}
+
+/* ---------- log view head ---------- */
+.loghead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.loghead .panel-title { margin: 0; padding: 0; border: 0; }
+.loghead-actions { display: flex; align-items: center; gap: 8px; }
+.chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ok);
+  border: 1px solid color-mix(in srgb, var(--ok) 38%, transparent);
+  border-radius: 999px;
+  padding: 3px 10px;
+  animation: pop 240ms var(--ease);
+}
+
+/* ---------- motion layer ----------
+   Every control answers the pointer; the only ambient loop is the waiting
+   brackets, and the only celebratory moment is the handshake ring. */
+.btn, .mode, .tab, .look, .theme-toggle { position: relative; overflow: hidden; }
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  background: currentColor;
+  opacity: 0.16;
+  pointer-events: none;
+  animation: ripple 520ms var(--ease) forwards;
+}
+@keyframes ripple {
+  to { transform: scale(2.6); opacity: 0; }
+}
+
+@keyframes pop {
+  from { transform: scale(0.86); }
+  to { transform: scale(1); }
+}
+.btn.tiny.pulse { animation: pop 240ms var(--ease); }
+
+/* the view that just arrived */
+.view-enter { animation: viewIn 280ms var(--ease) both; }
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* the appearance menu arrives item by item */
+.appearance-pop .look { animation: popin 220ms var(--ease) both; }
+.appearance-pop .look:nth-child(2) { animation-delay: 40ms; }
+.appearance-pop .look:nth-child(3) { animation-delay: 80ms; }
+
+/* the selected channel fills its tag with a small pop */
+.mode[aria-checked='true'] .mode-tag { animation: pop 240ms var(--ease); }
+
+/* the brackets breathe while the bay waits for a scan */
+.qr-frame[data-state='idle'] .bracket { animation: breathe 3.2s ease-in-out infinite; }
+.qr-frame[data-state='idle'] .bracket.tr { animation-delay: 0.4s; }
+.qr-frame[data-state='idle'] .bracket.bl { animation-delay: 0.8s; }
+.qr-frame[data-state='idle'] .bracket.br { animation-delay: 1.2s; }
+@keyframes breathe {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
 }
 
 /* ---------- load reveal ----------

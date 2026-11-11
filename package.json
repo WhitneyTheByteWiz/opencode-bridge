@@ -23,6 +23,7 @@
   "build": {
     "appId": "dev.opencode.bridge",
     "productName": "OpenCode Bridge",
+    "afterPack": "./scripts/stamp-icon.js",
     "files": [
       "main.js",
       "preload.js",

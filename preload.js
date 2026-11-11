@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('bridge', {
   startService: () => ipcRenderer.invoke('bridge:startService'),
   enableLan: () => ipcRenderer.invoke('bridge:enableLan'),
   copyLink: () => ipcRenderer.invoke('bridge:copyLink'),
+  clearLogs: () => ipcRenderer.invoke('bridge:clearLogs'),
   onState: (cb) => ipcRenderer.on('bridge:state', (_e, s) => cb(s)),
 });
