@@ -11,4 +11,5 @@ contextBridge.exposeInMainWorld('bridge', {
   copyLink: () => ipcRenderer.invoke('bridge:copyLink'),
   clearLogs: () => ipcRenderer.invoke('bridge:clearLogs'),
   onState: (cb) => ipcRenderer.on('bridge:state', (_e, s) => cb(s)),
+  offState: (cb) => ipcRenderer.removeListener('bridge:state', cb),
 });
