@@ -204,6 +204,9 @@ function signalState(s) {
 function render(s) {
   state = s;
 
+  // window title reflects the current state
+  document.title = `OpenCode Bridge — ${s.status.charAt(0).toUpperCase() + s.status.slice(1)}`;
+
   // service signal
   const sig = $('signal');
   const sigState = signalState(s);
